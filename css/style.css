@@ -369,7 +369,10 @@ body[data-cat] .stick{border-bottom-color:var(--cat-soft)}
 .rank b{color:var(--cat,var(--accent))}
 .peers{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .peers ol{list-style:none;margin:8px 0 0;padding:0}
-.peers li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:.88rem;border-bottom:1px dashed var(--line)}
+.peers li{font-size:.88rem;border-bottom:1px dashed var(--line)}
+.peers .peer{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 4px;border:0;background:none;font:inherit;color:inherit;text-align:left}
+.peers button.peer{cursor:pointer}
+.peers button.peer:hover{background:var(--cat-soft,#f6efe9)}
 .peers li.me{font-weight:800;background:var(--cat-soft,#f6efe9)}
 .peers li em{font-style:normal;white-space:nowrap}
 .sortbox select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 8px;font-size:.9rem}
@@ -508,6 +511,8 @@ body{background:linear-gradient(180deg,#f9d7c4 0,var(--bg) 460px) no-repeat,var(
 .notice{background:#ffe7b0;border-bottom:1px solid #efce80;color:#5a4000}
 .panel,.sheet-foot{background:#fdeee3}
 .side .panel{background:#fdeee3}
+/* 살구색 패널 위의 링크 글자는 강조색 그대로면 대비가 4.1:1이라 조금 진하게 (4.5:1 이상) */
+.panel .link{color:#a93c1b}
 .sheet,.btns,.gbands{background:var(--card)}
 body[data-cat] .card{overflow:hidden;box-shadow:none;background:var(--card)}
 .card.nodata{background:#fffdfb}

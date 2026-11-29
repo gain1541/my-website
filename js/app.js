@@ -268,7 +268,7 @@
       const it = e.target.closest('.gitem');
       if (it) { $('#guide').hidden = true; openModal(it.dataset.id); }
     });
-    $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeLayer(); const sb = e.target.closest('[data-share]'); if (sb) shareLink(sb.dataset.share); });
+    $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeLayer(); const sb = e.target.closest('[data-share]'); if (sb) shareLink(sb.dataset.share); const pb = e.target.closest('[data-peer]'); if (pb) openModal(pb.dataset.peer, true); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLayer(); });
     window.addEventListener('popstate', hideAll);
 
@@ -689,7 +689,11 @@
   function peerBox(p) {
     const pr = peersOf(p); if (!pr) return '';
     const top = pr.slice(0, 5); if (!top.includes(p)) top.push(p);
-    return `<div class="peers"><b>같은 단계 비교${p.stage ? ` (${esc(p.stage)})` : ''}</b><ol>${top.map((q) => `<li class="${q === p ? 'me' : ''}"><span>${pr.indexOf(q) + 1}위 · ${esc(q.name)}</span><em>${fmtU(q.a.cur)}원</em></li>`).join('')}</ol><p class="basis">${pr.length}개 제품 중 순위예요. 포장 수량·구성이 달라 단가만으로 판단하기 어려울 수 있어요.</p></div>`;
+    return `<div class="peers"><b>같은 단계 비교${p.stage ? ` (${esc(p.stage)})` : ''}</b><ol>${top.map((q) => {
+      const row = `<span>${pr.indexOf(q) + 1}위 · ${esc(q.name)}</span><em>${fmtU(q.a.cur)}원${q === p ? '' : ' ›'}</em>`;
+      // 지금 보고 있는 제품은 누를 곳이 아니므로 버튼으로 만들지 않음
+      return q === p ? `<li class="me" aria-current="true"><div class="peer">${row}</div></li>` : `<li><button type="button" class="peer" data-peer="${esc(q.id)}">${row}</button></li>`;
+    }).join('')}</ol><p class="basis">${pr.length}개 제품 중 순위예요. 포장 수량·구성이 달라 단가만으로 판단하기 어려울 수 있어요.</p></div>`;
   }
   function shareLink(id) {
     const url = location.origin + location.pathname + '?p=' + encodeURIComponent(id);
@@ -704,7 +708,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => toast(url));
     else toast(url);
   }
-  function openModal(id) {
+  function openModal(id, swap) {
     const p = DB.products.find((x) => x.id === id);
     const a = p.a;
     const b = DB.brands[p.brand];
@@ -748,7 +752,9 @@
     $('#modal').hidden = false;
     $('.sheet').scrollTop = 0;
     document.body.style.overflow = 'hidden';
-    pushLayer('modal', '?p=' + encodeURIComponent(id));
+    // 상세 안에서 다른 제품으로 넘어갈 때는 방문 기록을 쌓지 않고 주소만 바꿈 (닫기·뒤로가기 한 번이면 목록으로)
+    if (swap && history.state && history.state.layer) history.replaceState({ layer: 'modal' }, '', '?p=' + encodeURIComponent(id));
+    else pushLayer('modal', '?p=' + encodeURIComponent(id));
     layerOpened($('#modal'), '#mClose');
   }
 })();
