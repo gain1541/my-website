@@ -133,6 +133,9 @@
     return { h, cur, date: last.d, seller: last.s || '', avg, min, max, diff, judge, count: h.length, nearMin: !pending && cur <= min * 1.02 };
   }
 
+  // 쿠팡 버튼을 강조할 때: 가격을 확인한 판매처가 쿠팡이거나 쿠팡 동일가일 때만 ("참고" 가격은 제외). 목록과 상세가 같이 씀
+  const coupangBest = (a) => !a.none && /^쿠팡|쿠팡[^()]*동일가/.test(a.seller) && !a.seller.includes('참고');
+
   function init() {
     DB.products.forEach((p) => { p.a = analyze(p); });
     // 요청·문의 폼 링크(주소가 있을 때만 표시)
@@ -584,10 +587,11 @@
     if (state.view === 'table') { g.innerHTML = tableHtml(list, anyJudged); return; }
     g.innerHTML = list.map((p) => {
       const a = p.a;
-      // 가격을 낸 판매처가 쿠팡이면 쿠팡 버튼을 앞에 둡니다(카드의 가격과 버튼이 같은 곳을 가리키게)
+      // 가격을 낸 판매처가 쿠팡이면 쿠팡 버튼을 앞에 두고 강조, 아니면 두 버튼을 같은 모양으로
+      const hot = coupangBest(a);
       const naverBtn = `<a class="cta" target="_blank" rel="noopener noreferrer" href="${esc(naverUrl(p))}">네이버 가격 비교 ↗</a>`;
-      const coupangBtn = `<a class="cta" target="_blank" rel="${p.links && p.links.coupang ? 'sponsored nofollow ' : ''}noopener noreferrer" href="${esc(coupangUrl(p))}">쿠팡에서 보기 ↗</a>`;
-      const link = `<div class="c-cta">${!a.none && /^쿠팡/.test(a.seller || '') ? coupangBtn + naverBtn : naverBtn + coupangBtn}</div>`;
+      const coupangBtn = `<a class="cta${hot ? ' hot' : ''}" target="_blank" rel="${p.links && p.links.coupang ? 'sponsored nofollow ' : ''}noopener noreferrer" href="${esc(coupangUrl(p))}">쿠팡에서 보기 ↗</a>`;
+      const link = `<div class="c-cta">${hot ? coupangBtn + naverBtn : naverBtn + coupangBtn}</div>`;
       const isFav = favs.has(p.id);
       const heart = `<button type="button" class="heart ${isFav ? 'on' : ''}" data-fav="${p.id}" aria-pressed="${isFav}" aria-label="${esc(p.name)} 관심 ${isFav ? '해제' : '추가'}">${isFav ? '♥' : '♡'}</button>`;
       const top = (badge) => `<div class="c-top"><span class="brandname">${esc(p.brand)} ${tierTag(tierOf(p))}</span><span class="c-right">${badge}${heart}</span></div><div class="c-main"><div class="thumb ${kindOf(p)}">${thumbHtml(p)}</div><div class="c-text"><h3 class="c-name"><button type="button" class="card-open" aria-label="${esc(p.name)} 상세 보기">${esc(p.name)}</button></h3>${ageTag(p) ? `<span class="age">${esc(ageTag(p))}</span>` : ''}${p.fits ? `<span class="age fit">${esc(p.fits)}</span>` : ''}${p.includes ? `<span class="age inc">포함 젖꼭지 ${esc(p.includes)}</span>` : ''}${originTag(p)}</div></div>`;
@@ -706,7 +710,12 @@
     const b = DB.brands[p.brand];
     const head = `<div class="m-head"><div class="thumb big ${kindOf(p)}">${thumbHtml(p)}</div><div><div class="brandname">${esc(p.brand)} ${tierTag(tierOf(p))}</div><h2 id="mTitle">${esc(p.name)}</h2>${ageTag(p) ? `<span class="age">대상: ${esc(ageTag(p))}</span>` : ''}${p.fits ? `<span class="age fit">${esc(p.fits)}</span>` : ''}${p.includes ? `<span class="age inc">포함 젖꼭지 ${esc(p.includes)}</span>` : ''}${originTag(p)}</div></div>${p.note ? `<p class="basis note-line">ℹ️ ${esc(p.note)}</p>` : ''}${p.image && p.imageCredit ? `<p class="basis">사진: ${esc(p.imageCredit)}</p>` : ''}`;
     const shareBtn = `<button type="button" class="btn share" data-share="${esc(p.id)}">🔗 이 제품 링크 공유</button>`;
-    const btns = `<div class="btns">${shareBtn}<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(naverUrl(p))}">네이버 가격 비교</a><a class="btn" target="_blank" rel="${p.links && p.links.coupang ? 'sponsored nofollow ' : ''}noopener noreferrer" href="${esc(coupangUrl(p))}">쿠팡에서 보기</a>${p.links && p.links.coupang ? (p.coupangNote ? '<p class="aff warn">' + esc(p.coupangNote) + '</p>' : '') + '<p class="aff">' + esc(AFF_TEXT) + '</p>' : ''}</div>`;
+    const hot = coupangBest(a);
+    const naverLink = `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(naverUrl(p))}">네이버 가격 비교</a>`;
+    const coupangLink = `<a class="btn${hot ? ' primary' : ''}" target="_blank" rel="${p.links && p.links.coupang ? 'sponsored nofollow ' : ''}noopener noreferrer" href="${esc(coupangUrl(p))}">쿠팡에서 보기</a>`;
+    // 수수료 안내는 누르기 전에 보이도록 쇼핑몰 버튼 위에
+    const affHtml = p.links && p.links.coupang ? (p.coupangNote ? '<p class="aff warn">' + esc(p.coupangNote) + '</p>' : '') + '<p class="aff">' + esc(AFF_TEXT) + '</p>' : '';
+    const btns = `<div class="btns">${shareBtn}${affHtml}${hot ? coupangLink + naverLink : naverLink + coupangLink}</div>`;
     const reqLine = reqUrl ? `<p class="basis"><a class="req-inline" target="_blank" rel="noopener noreferrer" href="${esc(reqUrl)}">가격·정보가 달라요? 제보하기 ↗</a></p>` : '';
     const brandBox = b ? `<div class="binfo"><b>${esc(p.brand)}</b> ${tierTag(b.tier)} · ${esc(b.tagline)}<ul>${b.pros.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
 
